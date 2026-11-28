@@ -1,0 +1,144 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Approve Request #REQ-{{ leave_request.id|stringformat:"04d" }}{% endblock %}
+{% block page_title %}Confirm Leave Approval{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'manager_dashboard' %}">Manager Workspace</a>
+    <span class="breadcrumb-separator">/</span>
+    <a href="{% url 'manager_pending_requests' %}">Pending Requests</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>Approve #REQ-{{ leave_request.id|stringformat:"04d" }}</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Confirm Leave Approval</h1>
+        <p>Review employee quota and authorize requested leave days with atomic balance deduction</p>
+    </div>
+</div>
+
+<div class="grid-2col">
+
+    <!-- APPROVAL FORM CARD -->
+    <div class="card">
+        <div class="card-header" style="background-color: var(--success-bg); border-bottom-color: var(--success-border);">
+            <h2 class="card-title" style="color: var(--success-text);">
+                <span>✓</span> Authorize Leave Application
+            </h2>
+        </div>
+
+        <form method="post" action="{% url 'manager_approve_request' leave_request.id %}">
+            {% csrf_token %}
+
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error" style="margin-bottom: 20px;">
+                        {% for err in form.non_field_errors %}
+                            <div>{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- SUMMARY SUMMARY TABLE -->
+                <div style="background: var(--surface-secondary); padding: 18px; border-radius: var(--radius-md); margin-bottom: 24px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div>
+                            <span class="stat-label">Employee</span>
+                            <div style="font-size: 16px; font-weight: 700; margin-top: 4px;">
+                                {{ leave_request.user.get_full_name|default:leave_request.user.username }}
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted);">
+                                ID: {{ employee_profile.employee_id|default:"N/A" }} • {{ employee_profile.department }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="stat-label">Chargeable Days to Deduct</span>
+                            <div style="font-size: 24px; font-weight: 800; color: var(--success); margin-top: 4px;">
+                                {{ leave_request.days }} <span style="font-size: 14px; font-weight: 600;">day(s)</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="stat-label">Requested Period</span>
+                            <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">
+                                {{ leave_request.from_date|date:"l, d M Y" }} to {{ leave_request.to_date|date:"l, d M Y" }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="stat-label">Reason</span>
+                            <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">
+                                {{ leave_request.reason }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BALANCE IMPACT PREVIEW -->
+                <div style="border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; margin-bottom: 24px;">
+                    <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px;">
+                        Atomic Balance Impact Preview
+                    </h4>
+                    <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px;">
+                        <span>Current Available Balance:</span>
+                        <strong>{{ employee_profile.remaining_leave }} Days</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; color: var(--danger);">
+                        <span>Days to Deduct Upon Confirmation:</span>
+                        <strong>-{{ leave_request.days }} Days</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; color: var(--success); border-top: 1px solid var(--border); padding-top: 8px;">
+                        <span>Projected Balance After Approval:</span>
+                        <span>{{ employee_profile.remaining_leave|add:"-"|add:leave_request.days }} Days</span>
+                    </div>
+                </div>
+
+                <!-- MANAGER REMARKS FIELD -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.manager_remarks.id_for_label }}">
+                        Manager Remarks (Optional)
+                    </label>
+                    {{ form.manager_remarks }}
+                    <span class="form-help">These remarks will be visible to the employee on their dashboard.</span>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <a href="{% url 'manager_pending_requests' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-success btn-lg">
+                    <span>✓</span> Confirm Approval & Deduct Balance
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- CONCURRENCY & TRANSACTION SAFEGUARD NOTICE -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">System Safeguards</h3>
+            </div>
+            <div class="card-body">
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 13px; color: var(--text-secondary);">
+                    <li style="display: flex; gap: 10px;">
+                        <span style="color: var(--success); font-weight: 700;">🔒</span>
+                        <div><strong>Database Concurrency Lock:</strong> The row is locked via <code>select_for_update()</code> to prevent double approval.</div>
+                    </li>
+                    <li style="display: flex; gap: 10px;">
+                        <span style="color: var(--success); font-weight: 700;">⚖️</span>
+                        <div><strong>Live Balance Verification:</strong> Balance is re-verified at submission moment to guarantee no negative quota.</div>
+                    </li>
+                    <li style="display: flex; gap: 10px;">
+                        <span style="color: var(--success); font-weight: 700;">📝</span>
+                        <div><strong>Audit Log Record:</strong> Manager identity and timestamp are committed to the immutable activity log.</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

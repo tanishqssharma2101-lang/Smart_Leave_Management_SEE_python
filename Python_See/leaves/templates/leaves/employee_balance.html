@@ -1,0 +1,128 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Leave Balance{% endblock %}
+{% block page_title %}Leave Balance & Entitlement{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'employee_dashboard' %}">Dashboard</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>Leave Balance</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Leave Balance & Entitlement</h1>
+        <p>Annual allocation breakdown, deductions, and remaining leave capacity</p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'apply_leave' %}" class="btn btn-primary">
+            <span>✍️</span> Apply for Leave
+        </a>
+    </div>
+</div>
+
+<!-- BALANCE STATS -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="stat-card blue">
+        <div class="stat-content">
+            <span class="stat-label">Total Entitlement</span>
+            <span class="stat-value">{{ total_entitlement }}</span>
+            <span class="stat-subtitle">Annual days allocated</span>
+        </div>
+        <div class="stat-icon">🗓️</div>
+    </div>
+
+    <div class="stat-card purple">
+        <div class="stat-content">
+            <span class="stat-label">Used Leave Days</span>
+            <span class="stat-value">{{ used_leave }}</span>
+            <span class="stat-subtitle">Approved & consumed</span>
+        </div>
+        <div class="stat-icon">📉</div>
+    </div>
+
+    <div class="stat-card green">
+        <div class="stat-content">
+            <span class="stat-label">Remaining Balance</span>
+            <span class="stat-value">{{ remaining_leave }}</span>
+            <span class="stat-subtitle">Available to request</span>
+        </div>
+        <div class="stat-icon">✨</div>
+    </div>
+</div>
+
+<!-- VISUAL BALANCE UTILIZATION METER -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Annual Leave Utilization</h2>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; font-weight: 600;">
+            <span>{{ used_leave }} days consumed</span>
+            <span>{{ remaining_leave }} days available ({{ total_entitlement }} total)</span>
+        </div>
+        <div class="meter-track" style="height: 16px;">
+            {% widthratio used_leave total_entitlement 100 as pct %}
+            <div class="meter-fill" style="width: {{ pct|default:0 }}%;"></div>
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">
+            Note: Pending leave requests do <strong>not</strong> consume balance until officially approved by a manager.
+        </div>
+    </div>
+</div>
+
+<!-- APPROVED REQUESTS DEDUCTION HISTORY -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Approved Leave Deductions</h2>
+            <div class="card-subtitle">Detailed ledger of all approved leave days deducted from your annual quota</div>
+        </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if approved_leaves %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Req ID</th>
+                        <th>Period</th>
+                        <th>Days Deducted</th>
+                        <th>Reason</th>
+                        <th>Approved Date</th>
+                        <th>Approved By</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in approved_leaves %}
+                    <tr>
+                        <td><span class="table-code">#REQ-{{ req.id|stringformat:"04d" }}</span></td>
+                        <td>
+                            <strong>{{ req.from_date|date:"d M Y" }}</strong> to <strong>{{ req.to_date|date:"d M Y" }}</strong>
+                        </td>
+                        <td>
+                            <strong style="color: var(--danger); font-size: 15px;">-{{ req.days }}</strong> day(s)
+                        </td>
+                        <td>{{ req.reason }}</td>
+                        <td style="color: var(--text-muted); font-size: 13px;">{{ req.reviewed_at|date:"d M Y, H:i" }}</td>
+                        <td>{{ req.reviewed_by.get_full_name|default:req.reviewed_by.username }}</td>
+                        <td>
+                            <a href="{% url 'request_detail' req.id %}" class="btn btn-secondary btn-sm">Details</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🎉</div>
+            <h3>Full Balance Available</h3>
+            <p>You have not used any leave days yet. Your entire annual entitlement ({{ total_entitlement }} days) remains available.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

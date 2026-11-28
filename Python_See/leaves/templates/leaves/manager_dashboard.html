@@ -1,0 +1,234 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Manager Control Panel{% endblock %}
+{% block page_title %}Manager Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Organizational Leave Control Center</h1>
+        <p>Review pending applications, monitor workforce availability, and access NumPy analytics</p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'manager_pending_requests' %}" class="btn btn-primary">
+            <span>⏳</span> Review Pending ({{ pending_count }})
+        </a>
+        <a href="{% url 'manager_reports' %}" class="btn btn-secondary">
+            <span>📈</span> NumPy Reports
+        </a>
+    </div>
+</div>
+
+<!-- 6 KEY MANAGER STATISTICS -->
+<div class="stats-grid">
+    <div class="stat-card blue">
+        <div class="stat-content">
+            <span class="stat-label">Total Employees</span>
+            <span class="stat-value">{{ total_employees }}</span>
+            <span class="stat-subtitle">Active workforce members</span>
+        </div>
+        <div class="stat-icon">👥</div>
+    </div>
+
+    <div class="stat-card amber">
+        <div class="stat-content">
+            <span class="stat-label">Pending Requests</span>
+            <span class="stat-value">{{ pending_count }}</span>
+            <span class="stat-subtitle">Awaiting your approval</span>
+        </div>
+        <div class="stat-icon">⏳</div>
+    </div>
+
+    <div class="stat-card green">
+        <div class="stat-content">
+            <span class="stat-label">Approved Requests</span>
+            <span class="stat-value">{{ approved_count }}</span>
+            <span class="stat-subtitle">Authorized leaves</span>
+        </div>
+        <div class="stat-icon">✅</div>
+    </div>
+
+    <div class="stat-card red">
+        <div class="stat-content">
+            <span class="stat-label">Rejected Requests</span>
+            <span class="stat-value">{{ rejected_count }}</span>
+            <span class="stat-subtitle">Declined applications</span>
+        </div>
+        <div class="stat-icon">❌</div>
+    </div>
+
+    <div class="stat-card purple">
+        <div class="stat-content">
+            <span class="stat-label">On Leave Today</span>
+            <span class="stat-value">{{ on_leave_today_count }}</span>
+            <span class="stat-subtitle">Employees out of office</span>
+        </div>
+        <div class="stat-icon">🏖️</div>
+    </div>
+
+    <div class="stat-card navy">
+        <div class="stat-content">
+            <span class="stat-label">Approved Days</span>
+            <span class="stat-value">{{ total_approved_days }}</span>
+            <span class="stat-subtitle">Avg: {{ avg_approved_duration }} days/req</span>
+        </div>
+        <div class="stat-icon">📊</div>
+    </div>
+</div>
+
+<!-- PENDING APPROVALS QUEUE -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Pending Leave Requests Awaiting Review</h2>
+            <div class="card-subtitle">Review application details, check balance, and submit decisions</div>
+        </div>
+        <a href="{% url 'manager_pending_requests' %}" class="btn btn-secondary btn-sm">
+            View All Pending ({{ pending_count }}) →
+        </a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if pending_requests %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Req ID</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Period</th>
+                        <th>Duration</th>
+                        <th>Reason</th>
+                        <th>Submitted</th>
+                        <th>Balance</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in pending_requests %}
+                    <tr>
+                        <td><span class="table-code">#REQ-{{ req.id|stringformat:"04d" }}</span></td>
+                        <td>
+                            <div class="table-user">
+                                <div class="table-user-avatar">
+                                    {{ req.user.first_name|default:req.user.username|make_list|first|upper }}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 700;">{{ req.user.get_full_name|default:req.user.username }}</div>
+                                    <div style="font-size: 11px; color: var(--text-muted);">@{{ req.user.username }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span style="font-size: 13px; font-weight: 500;">{{ req.employee.department }}</span></td>
+                        <td>
+                            <strong>{{ req.from_date|date:"d M" }}</strong> to <strong>{{ req.to_date|date:"d M Y" }}</strong>
+                        </td>
+                        <td><strong style="color: var(--primary);">{{ req.days }}</strong> day(s)</td>
+                        <td>{{ req.reason|truncatechars:35 }}</td>
+                        <td style="color: var(--text-muted); font-size: 13px;">{{ req.created_at|date:"d M, H:i" }}</td>
+                        <td>
+                            <span style="font-size: 13px; font-weight: 600; color: {% if req.employee.remaining_leave < req.days %}var(--danger){% else %}var(--success){% endif %};">
+                                {{ req.employee.remaining_leave }} left
+                            </span>
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="{% url 'manager_approve_request' req.id %}" class="btn btn-success btn-sm">
+                                    <span>✓</span> Approve
+                                </a>
+                                <a href="{% url 'manager_reject_request' req.id %}" class="btn btn-danger btn-sm">
+                                    <span>✕</span> Reject
+                                </a>
+                                <a href="{% url 'request_detail' req.id %}" class="btn btn-secondary btn-sm">
+                                    Details
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">✨</div>
+            <h3>Queue All Caught Up</h3>
+            <p>There are no pending leave requests awaiting manager decision right now.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-2col">
+
+    <!-- EMPLOYEES ON LEAVE TODAY -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Employees Currently on Leave Today</h3>
+            <span class="status-pill status-approved">{{ on_leave_today_count }} Active</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            {% if active_today_leaves %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Leave Period</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in active_today_leaves %}
+                        <tr>
+                            <td>
+                                <strong>{{ req.user.get_full_name|default:req.user.username }}</strong>
+                            </td>
+                            <td>{{ req.employee.department }}</td>
+                            <td>{{ req.from_date|date:"d M" }} - {{ req.to_date|date:"d M Y" }}</td>
+                            <td>{{ req.reason|truncatechars:25 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding: 32px 16px;">
+                <div class="empty-state-icon">🏢</div>
+                <h3>Full Attendance Today</h3>
+                <p>No employees are on approved leave today. The entire workforce is scheduled to be present.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- RECENT ACTIVITY AUDIT LOG -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Recent System Activity</h3>
+            <a href="{% url 'manager_reports' %}" class="btn btn-secondary btn-sm">Full Log →</a>
+        </div>
+        <div class="card-body">
+            {% if recent_activities %}
+            <ul style="list-style: none; display: flex; flex-direction: column; gap: 14px;">
+                {% for log in recent_activities %}
+                <li style="font-size: 13px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; font-weight: 600;">
+                        <span style="color: var(--primary);">{{ log.actor.username|default:"System" }}</span>
+                        <span style="color: var(--text-muted); font-size: 11px;">{{ log.timestamp|date:"d M, H:i" }}</span>
+                    </div>
+                    <div style="color: var(--text-secondary); line-height: 1.4;">{{ log.description }}</div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 20px;">
+                No system activity recorded yet.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

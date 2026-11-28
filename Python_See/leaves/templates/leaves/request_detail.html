@@ -1,0 +1,198 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Application #REQ-{{ leave_request.id|stringformat:"04d" }}{% endblock %}
+{% block page_title %}Leave Application Details{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    {% if is_manager_viewer %}
+        <a href="{% url 'manager_dashboard' %}">Manager Workspace</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'manager_all_requests' %}">All Leave Requests</a>
+    {% else %}
+        <a href="{% url 'employee_dashboard' %}">Dashboard</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'employee_requests' %}">My Requests</a>
+    {% endif %}
+    <span class="breadcrumb-separator">/</span>
+    <span>#REQ-{{ leave_request.id|stringformat:"04d" }}</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Application #REQ-{{ leave_request.id|stringformat:"04d" }}</h1>
+        <p>Submitted on {{ leave_request.created_at|date:"d M Y, H:i" }} by {{ leave_request.user.get_full_name|default:leave_request.user.username }}</p>
+    </div>
+    <div class="header-actions">
+        {% include 'leaves/_status_pill.html' with status=leave_request.status %}
+    </div>
+</div>
+
+<div class="grid-2col">
+
+    <!-- MAIN DETAILS CARD -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Application Overview</h2>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+                <div>
+                    <span class="stat-label">Employee</span>
+                    <div style="font-size: 16px; font-weight: 700; margin-top: 4px;">
+                        {{ leave_request.user.get_full_name|default:leave_request.user.username }}
+                    </div>
+                    <div style="font-size: 13px; color: var(--text-muted);">
+                        ID: {{ leave_request.employee.employee_id|default:"N/A" }} • {{ leave_request.employee.department }}
+                    </div>
+                </div>
+
+                <div>
+                    <span class="stat-label">Chargeable Duration</span>
+                    <div style="font-size: 24px; font-weight: 800; color: var(--primary); margin-top: 4px;">
+                        {{ leave_request.days }} <span style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">working day(s)</span>
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-muted);">Sundays excluded from count</div>
+                </div>
+
+                <div>
+                    <span class="stat-label">Start Date</span>
+                    <div style="font-size: 15px; font-weight: 600; margin-top: 4px;">
+                        {{ leave_request.from_date|date:"l, d F Y" }}
+                    </div>
+                </div>
+
+                <div>
+                    <span class="stat-label">End Date</span>
+                    <div style="font-size: 15px; font-weight: 600; margin-top: 4px;">
+                        {{ leave_request.to_date|date:"l, d F Y" }}
+                    </div>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 20px; margin-bottom: 20px;">
+                <span class="stat-label">Reason for Leave</span>
+                <div style="font-size: 15px; font-weight: 600; margin-top: 6px;">
+                    {{ leave_request.reason }}
+                </div>
+            </div>
+
+            {% if leave_request.description %}
+            <div style="border-top: 1px solid var(--border); padding-top: 20px; margin-bottom: 20px;">
+                <span class="stat-label">Additional Description / Context</span>
+                <div style="font-size: 14px; color: var(--text-secondary); margin-top: 6px; line-height: 1.6; background: #f8fafc; padding: 14px; border-radius: var(--radius-md);">
+                    {{ leave_request.description|linebreaksbr }}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if leave_request.manager_remarks %}
+            <div style="border-top: 1px solid var(--border); padding-top: 20px;">
+                <span class="stat-label">Manager Decision Remarks</span>
+                <div style="font-size: 14px; color: var(--text-primary); margin-top: 6px; line-height: 1.6; background: var(--primary-light); border-left: 3px solid var(--primary); padding: 14px; border-radius: var(--radius-md);">
+                    "{{ leave_request.manager_remarks }}"
+                </div>
+                {% if leave_request.reviewed_by %}
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+                        Reviewed by: <strong>{{ leave_request.reviewed_by.get_full_name|default:leave_request.reviewed_by.username }}</strong> on {{ leave_request.reviewed_at|date:"d M Y, H:i" }}
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card-footer">
+            {% if is_manager_viewer %}
+                {% if leave_request.is_pending %}
+                    <a href="{% url 'manager_approve_request' leave_request.id %}" class="btn btn-success">
+                        <span>✓</span> Approve Request
+                    </a>
+                    <a href="{% url 'manager_reject_request' leave_request.id %}" class="btn btn-danger">
+                        <span>✕</span> Reject Request
+                    </a>
+                {% endif %}
+                <a href="{% url 'manager_all_requests' %}" class="btn btn-secondary">Back to All Requests</a>
+            {% else %}
+                {% if leave_request.is_pending %}
+                    <form method="post" action="{% url 'cancel_leave_request' leave_request.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('Cancel this pending application?');">
+                            <span>✕</span> Cancel This Application
+                        </button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'employee_requests' %}" class="btn btn-secondary">Back to My Requests</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- TIMELINE & EMPLOYEE SNAPSHOT -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Audit Timeline</h3>
+            </div>
+            <div class="card-body">
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 16px; font-size: 13px;">
+                    <li style="display: flex; gap: 12px;">
+                        <span style="color: var(--primary); font-size: 16px;">●</span>
+                        <div>
+                            <strong>Application Submitted</strong>
+                            <div style="color: var(--text-muted);">{{ leave_request.created_at|date:"d M Y, H:i" }}</div>
+                        </div>
+                    </li>
+                    {% if leave_request.reviewed_at %}
+                    <li style="display: flex; gap: 12px;">
+                        <span style="color: {% if leave_request.is_approved %}var(--success){% else %}var(--danger){% endif %}; font-size: 16px;">●</span>
+                        <div>
+                            <strong>Decision: {{ leave_request.status }}</strong>
+                            <div style="color: var(--text-muted);">
+                                {{ leave_request.reviewed_at|date:"d M Y, H:i" }}
+                                by {{ leave_request.reviewed_by.get_full_name|default:leave_request.reviewed_by.username }}
+                            </div>
+                        </div>
+                    </li>
+                    {% elif leave_request.is_cancelled %}
+                    <li style="display: flex; gap: 12px;">
+                        <span style="color: var(--neutral-badge); font-size: 16px;">●</span>
+                        <div>
+                            <strong>Cancelled by Employee</strong>
+                            <div style="color: var(--text-muted);">{{ leave_request.updated_at|date:"d M Y, H:i" }}</div>
+                        </div>
+                    </li>
+                    {% else %}
+                    <li style="display: flex; gap: 12px;">
+                        <span style="color: var(--warning); font-size: 16px;">○</span>
+                        <div>
+                            <strong>Pending Manager Review</strong>
+                            <div style="color: var(--text-muted);">Awaiting approval or rejection</div>
+                        </div>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Employee Balance Context</h3>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;">
+                    <span>Annual Entitlement:</span>
+                    <strong>{{ leave_request.employee.total_leave_entitlement }} Days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;">
+                    <span>Used Leave Days:</span>
+                    <strong>{{ leave_request.employee.used_leave }} Days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: var(--primary); border-top: 1px solid var(--border); padding-top: 8px;">
+                    <span>Current Available Balance:</span>
+                    <span>{{ leave_request.employee.remaining_leave }} Days</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% if status == 'Approved' %}
+    <span class="status-pill status-approved"><span class="status-dot"></span> Approved</span>
+{% elif status == 'Pending' %}
+    <span class="status-pill status-pending"><span class="status-dot"></span> Pending</span>
+{% elif status == 'Rejected' %}
+    <span class="status-pill status-rejected"><span class="status-dot"></span> Rejected</span>
+{% elif status == 'Cancelled' %}
+    <span class="status-pill status-cancelled"><span class="status-dot"></span> Cancelled</span>
+{% else %}
+    <span class="status-pill status-cancelled"><span class="status-dot"></span> {{ status }}</span>
+{% endif %}

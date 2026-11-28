@@ -1,0 +1,118 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Reject Request #REQ-{{ leave_request.id|stringformat:"04d" }}{% endblock %}
+{% block page_title %}Decline Leave Application{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'manager_dashboard' %}">Manager Workspace</a>
+    <span class="breadcrumb-separator">/</span>
+    <a href="{% url 'manager_pending_requests' %}">Pending Requests</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>Reject #REQ-{{ leave_request.id|stringformat:"04d" }}</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Decline Leave Application</h1>
+        <p>A mandatory reason must be provided to the employee. No leave days will be deducted.</p>
+    </div>
+</div>
+
+<div class="grid-2col">
+
+    <!-- REJECTION FORM CARD -->
+    <div class="card">
+        <div class="card-header" style="background-color: var(--danger-bg); border-bottom-color: var(--danger-border);">
+            <h2 class="card-title" style="color: var(--danger-text);">
+                <span>✕</span> Reject Leave Request
+            </h2>
+        </div>
+
+        <form method="post" action="{% url 'manager_reject_request' leave_request.id %}">
+            {% csrf_token %}
+
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error" style="margin-bottom: 20px;">
+                        {% for err in form.non_field_errors %}
+                            <div>{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- REQUEST OVERVIEW -->
+                <div style="background: var(--surface-secondary); padding: 18px; border-radius: var(--radius-md); margin-bottom: 24px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div>
+                            <span class="stat-label">Employee</span>
+                            <div style="font-size: 16px; font-weight: 700; margin-top: 4px;">
+                                {{ leave_request.user.get_full_name|default:leave_request.user.username }}
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted);">
+                                ID: {{ employee_profile.employee_id|default:"N/A" }} • {{ employee_profile.department }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="stat-label">Requested Days</span>
+                            <div style="font-size: 20px; font-weight: 800; color: var(--danger); margin-top: 4px;">
+                                {{ leave_request.days }} <span style="font-size: 13px; font-weight: 600;">day(s) (no deduction)</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="stat-label">Requested Dates</span>
+                            <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">
+                                {{ leave_request.from_date|date:"d M Y" }} to {{ leave_request.to_date|date:"d M Y" }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="stat-label">Stated Reason</span>
+                            <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">
+                                {{ leave_request.reason }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MANDATORY REJECTION REASON -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.rejection_reason.id_for_label }}">
+                        Rejection Reason <span style="color: var(--danger);">* Mandatory</span>
+                    </label>
+                    {{ form.rejection_reason }}
+                    <span class="form-help">Explain clearly why this request cannot be granted at this time.</span>
+                    {% if form.rejection_reason.errors %}
+                        <div class="form-error">{{ form.rejection_reason.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <a href="{% url 'manager_pending_requests' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger btn-lg">
+                    <span>✕</span> Confirm Rejection
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- NOTICE -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Policy Guarantee</h3>
+            </div>
+            <div class="card-body">
+                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                    Rejecting a leave application strictly preserves the employee's existing leave balance.
+                    The current available balance of <strong>{{ employee_profile.remaining_leave }} day(s)</strong> will remain untouched.
+                </p>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

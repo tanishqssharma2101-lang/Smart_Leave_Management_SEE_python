@@ -1,0 +1,107 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Pending Requests Queue{% endblock %}
+{% block page_title %}Pending Leave Requests{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'manager_dashboard' %}">Manager Workspace</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>Pending Requests</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Pending Leave Requests Awaiting Decision</h1>
+        <p>Review leave applications, assess employee balance availability, and approve or decline</p>
+    </div>
+    <div class="header-actions">
+        <span class="status-pill status-pending" style="font-size: 14px; padding: 6px 16px;">
+            <span class="status-dot"></span> {{ pending_count }} Pending Decision(s)
+        </span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        {% if pending_requests %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Req ID</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Duration</th>
+                        <th>Reason</th>
+                        <th>Submitted</th>
+                        <th>Balance</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in pending_requests %}
+                    <tr>
+                        <td><span class="table-code">#REQ-{{ req.id|stringformat:"04d" }}</span></td>
+                        <td>
+                            <div class="table-user">
+                                <div class="table-user-avatar">
+                                    {{ req.user.first_name|default:req.user.username|make_list|first|upper }}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 700;">{{ req.user.get_full_name|default:req.user.username }}</div>
+                                    <div style="font-size: 11px; color: var(--text-muted);">
+                                        @{{ req.user.username }} • ID: {{ req.employee.employee_id|default:"N/A" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ req.employee.department }}</td>
+                        <td><strong>{{ req.from_date|date:"d M Y" }}</strong></td>
+                        <td><strong>{{ req.to_date|date:"d M Y" }}</strong></td>
+                        <td><strong style="color: var(--primary); font-size: 15px;">{{ req.days }}</strong> day(s)</td>
+                        <td>
+                            <div>{{ req.reason }}</div>
+                            {% if req.description %}
+                                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                                    {{ req.description|truncatechars:35 }}
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 13px;">{{ req.created_at|date:"d M Y, H:i" }}</td>
+                        <td>
+                            <span style="font-size: 13px; font-weight: 700; color: {% if req.employee.remaining_leave < req.days %}var(--danger){% else %}var(--success){% endif %};">
+                                {{ req.employee.remaining_leave }} / {{ req.employee.total_leave_entitlement }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="{% url 'manager_approve_request' req.id %}" class="btn btn-success btn-sm">
+                                    <span>✓</span> Approve
+                                </a>
+                                <a href="{% url 'manager_reject_request' req.id %}" class="btn btn-danger btn-sm">
+                                    <span>✕</span> Reject
+                                </a>
+                                <a href="{% url 'request_detail' req.id %}" class="btn btn-secondary btn-sm">
+                                    Details
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">✅</div>
+            <h3>No Pending Approvals</h3>
+            <p>All employee leave applications have been reviewed. There are no requests awaiting action.</p>
+            <a href="{% url 'manager_all_requests' %}" class="btn btn-secondary">Browse All Leave Requests</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

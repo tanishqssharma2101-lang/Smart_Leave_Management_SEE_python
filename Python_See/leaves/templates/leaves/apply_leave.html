@@ -1,0 +1,155 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Apply for Leave{% endblock %}
+{% block page_title %}Leave Application{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'employee_dashboard' %}">Dashboard</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>Apply for Leave</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Submit a Leave Request</h1>
+        <p>Your current available balance: <strong>{{ profile.remaining_leave }} day(s)</strong> out of {{ profile.total_leave_entitlement }} annual entitlement</p>
+    </div>
+</div>
+
+<div class="grid-2col">
+
+    <!-- LEFT: LEAVE APPLICATION FORM -->
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Leave Application Form</h2>
+                <div class="card-subtitle">Fill in the required dates and reason for manager review</div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'apply_leave' %}" id="leaveForm">
+            {% csrf_token %}
+
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error" style="margin-bottom: 20px;">
+                        {% for err in form.non_field_errors %}
+                            <div>{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.from_date.id_for_label }}">
+                            Start Date <span style="color: var(--danger);">*</span>
+                        </label>
+                        {{ form.from_date }}
+                        <span class="form-help">{{ form.from_date.help_text }}</span>
+                        {% if form.from_date.errors %}
+                            <div class="form-error">{{ form.from_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.to_date.id_for_label }}">
+                            End Date <span style="color: var(--danger);">*</span>
+                        </label>
+                        {{ form.to_date }}
+                        <span class="form-help">{{ form.to_date.help_text }}</span>
+                        {% if form.to_date.errors %}
+                            <div class="form-error">{{ form.to_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.reason.id_for_label }}">
+                        Reason for Leave <span style="color: var(--danger);">*</span>
+                    </label>
+                    {{ form.reason }}
+                    <span class="form-help">A concise summary of why you need time off.</span>
+                    {% if form.reason.errors %}
+                        <div class="form-error">{{ form.reason.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.description.id_for_label }}">
+                        Additional Description (Optional)
+                    </label>
+                    {{ form.description }}
+                    <span class="form-help">Work handover details, emergency contact information, or further context.</span>
+                    {% if form.description.errors %}
+                        <div class="form-error">{{ form.description.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <button type="reset" class="btn btn-secondary">
+                    <span>↺</span> Reset Form
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <span>🚀</span> Submit Application
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- RIGHT: LEAVE POLICIES & CALCULATION RULES -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Leave Calculation Rules</h3>
+            </div>
+            <div class="card-body">
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 13px; color: var(--text-secondary);">
+                    <li style="display: flex; gap: 10px;">
+                        <span style="color: var(--primary); font-weight: 700;">✓</span>
+                        <div><strong>Sunday Exclusion:</strong> Sundays are automatically excluded from chargeable leave duration.</div>
+                    </li>
+                    <li style="display: flex; gap: 10px;">
+                        <span style="color: var(--primary); font-weight: 700;">✓</span>
+                        <div><strong>Saturdays:</strong> Saturdays count as regular chargeable leave days.</div>
+                    </li>
+                    <li style="display: flex; gap: 10px;">
+                        <span style="color: var(--primary); font-weight: 700;">✓</span>
+                        <div><strong>Zero-Day Applications:</strong> Requests spanning only non-working Sundays are rejected.</div>
+                    </li>
+                    <li style="display: flex; gap: 10px;">
+                        <span style="color: var(--primary); font-weight: 700;">✓</span>
+                        <div><strong>Overlap Protection:</strong> Overlapping with existing Pending or Approved requests is prevented.</div>
+                    </li>
+                    <li style="display: flex; gap: 10px; background-color: var(--primary-light); padding: 10px; border-radius: var(--radius-sm);">
+                        <span style="color: var(--primary); font-weight: 700;">ℹ</span>
+                        <div><strong>Balance Integrity:</strong> Submitting a request does <em>not</em> deduct your balance. Days are deducted only upon Manager Approval.</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Your Current Status</h3>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;">
+                    <span>Entitlement:</span>
+                    <strong>{{ profile.total_leave_entitlement }} Days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;">
+                    <span>Used to Date:</span>
+                    <strong>{{ profile.used_leave }} Days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: var(--primary); border-top: 1px solid var(--border); padding-top: 8px;">
+                    <span>Available Remaining:</span>
+                    <span>{{ profile.remaining_leave }} Days</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

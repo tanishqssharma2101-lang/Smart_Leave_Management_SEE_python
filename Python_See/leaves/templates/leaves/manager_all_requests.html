@@ -1,0 +1,163 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}All Leave Requests{% endblock %}
+{% block page_title %}Master Leave Applications Log{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'manager_dashboard' %}">Manager Workspace</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>All Leave Requests</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>All Organizational Leave Requests</h1>
+        <p>Comprehensive historical archive with multi-attribute filtering ({{ total_count }} total records)</p>
+    </div>
+</div>
+
+<!-- FILTER BAR -->
+<form method="get" action="{% url 'manager_all_requests' %}" class="filter-bar">
+    <div class="form-group">
+        <label class="form-label">Employee</label>
+        <select name="employee" class="form-control">
+            <option value="">-- All Employees --</option>
+            {% for emp in employees %}
+                <option value="{{ emp.user.username }}" {% if selected_employee == emp.user.username %}selected{% endif %}>
+                    {{ emp.user.get_full_name|default:emp.user.username }} ({{ emp.department }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-control">
+            <option value="">-- All Statuses --</option>
+            <option value="Pending" {% if selected_status == 'Pending' %}selected{% endif %}>Pending</option>
+            <option value="Approved" {% if selected_status == 'Approved' %}selected{% endif %}>Approved</option>
+            <option value="Rejected" {% if selected_status == 'Rejected' %}selected{% endif %}>Rejected</option>
+            <option value="Cancelled" {% if selected_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">Department</label>
+        <select name="department" class="form-control">
+            <option value="">-- All Departments --</option>
+            {% for dept in departments %}
+                <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">From Date</label>
+        <input type="date" name="from_date" class="form-control" value="{{ start_after }}">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">To Date</label>
+        <input type="date" name="to_date" class="form-control" value="{{ end_before }}">
+    </div>
+
+    <div>
+        <button type="submit" class="btn btn-primary" style="height: 42px;">
+            <span>🔍</span> Filter
+        </button>
+        <a href="{% url 'manager_all_requests' %}" class="btn btn-secondary" style="height: 42px;">
+            Reset
+        </a>
+    </div>
+</form>
+
+<!-- MASTER TABLE -->
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        {% if requests %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Req ID</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Period</th>
+                        <th>Days</th>
+                        <th>Reason</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th>Reviewer / Remarks</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requests %}
+                    <tr>
+                        <td><span class="table-code">#REQ-{{ req.id|stringformat:"04d" }}</span></td>
+                        <td>
+                            <div class="table-user">
+                                <div class="table-user-avatar">
+                                    {{ req.user.first_name|default:req.user.username|make_list|first|upper }}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 700;">{{ req.user.get_full_name|default:req.user.username }}</div>
+                                    <div style="font-size: 11px; color: var(--text-muted);">@{{ req.user.username }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ req.employee.department }}</td>
+                        <td>
+                            <strong>{{ req.from_date|date:"d M" }}</strong> - <strong>{{ req.to_date|date:"d M Y" }}</strong>
+                        </td>
+                        <td><strong>{{ req.days }}</strong></td>
+                        <td>
+                            <div>{{ req.reason|truncatechars:35 }}</div>
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 12px;">{{ req.created_at|date:"d M Y" }}</td>
+                        <td>
+                            {% include 'leaves/_status_pill.html' with status=req.status %}
+                        </td>
+                        <td>
+                            {% if req.manager_remarks %}
+                                <div style="font-size: 12px; color: var(--text-secondary); max-width: 220px; font-style: italic;">
+                                    "{{ req.manager_remarks|truncatechars:45 }}"
+                                </div>
+                                {% if req.reviewed_by %}
+                                    <div style="font-size: 11px; color: var(--text-muted);">
+                                        By {{ req.reviewed_by.username }} ({{ req.reviewed_at|date:"d M" }})
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <span style="color: var(--text-muted); font-size: 12px;">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="{% url 'request_detail' req.id %}" class="btn btn-secondary btn-sm">
+                                    Details
+                                </a>
+                                {% if req.is_pending %}
+                                    <a href="{% url 'manager_approve_request' req.id %}" class="btn btn-success btn-sm">
+                                        Approve
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🔍</div>
+            <h3>No Records Match Filter Criteria</h3>
+            <p>Try resetting the search filters to see all historical leave applications.</p>
+            <a href="{% url 'manager_all_requests' %}" class="btn btn-secondary">Clear All Filters</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,196 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LeaveFlow{% endblock %} | LeaveFlow HR SaaS</title>
+    <link rel="stylesheet" href="{% static 'leaves/style.css' %}">
+</head>
+<body>
+
+{% if request.user.is_authenticated %}
+<div class="app-wrapper">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="app-sidebar">
+        <a href="{% url 'dashboard' %}" class="sidebar-brand">
+            <div class="brand-icon">LF</div>
+            <div class="brand-info">
+                <span class="brand-name">LeaveFlow</span>
+                <span class="brand-tagline">Smart Leave SaaS</span>
+            </div>
+        </a>
+
+        <nav class="sidebar-nav">
+            {% if user_profile and user_profile.is_manager %}
+                <!-- MANAGER NAVIGATION -->
+                <div class="nav-section-title">Manager Workspace</div>
+                <ul class="nav-list">
+                    <li>
+                        <a href="{% url 'manager_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'manager_dashboard' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">📊</span>
+                                <span>Overview</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'manager_pending_requests' %}" class="nav-link {% if request.resolver_match.url_name == 'manager_pending_requests' or request.resolver_match.url_name == 'manager_approve_request' or request.resolver_match.url_name == 'manager_reject_request' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">⏳</span>
+                                <span>Pending Requests</span>
+                            </span>
+                            {% if global_pending_count > 0 %}
+                                <span class="nav-badge">{{ global_pending_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'manager_all_requests' %}" class="nav-link {% if request.resolver_match.url_name == 'manager_all_requests' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">📁</span>
+                                <span>All Leave Requests</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'manager_employees' %}" class="nav-link {% if request.resolver_match.url_name == 'manager_employees' or request.resolver_match.url_name == 'manager_employee_add' or request.resolver_match.url_name == 'manager_employee_detail' or request.resolver_match.url_name == 'manager_employee_edit' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">👥</span>
+                                <span>Employee Mgmt</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'manager_balances' %}" class="nav-link {% if request.resolver_match.url_name == 'manager_balances' or request.resolver_match.url_name == 'manager_adjust_balance' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">⚖️</span>
+                                <span>Leave Balances</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'manager_reports' %}" class="nav-link {% if request.resolver_match.url_name == 'manager_reports' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">📈</span>
+                                <span>NumPy Analytics</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            {% else %}
+                <!-- EMPLOYEE NAVIGATION -->
+                <div class="nav-section-title">Employee Portal</div>
+                <ul class="nav-list">
+                    <li>
+                        <a href="{% url 'employee_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'employee_dashboard' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">🏠</span>
+                                <span>Overview</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'apply_leave' %}" class="nav-link {% if request.resolver_match.url_name == 'apply_leave' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">✍️</span>
+                                <span>Apply for Leave</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'employee_requests' %}" class="nav-link {% if request.resolver_match.url_name == 'employee_requests' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">📋</span>
+                                <span>My Requests</span>
+                            </span>
+                            {% if global_pending_count > 0 %}
+                                <span class="nav-badge">{{ global_pending_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'employee_balance' %}" class="nav-link {% if request.resolver_match.url_name == 'employee_balance' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">🗓️</span>
+                                <span>Leave Balance</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'employee_profile' %}" class="nav-link {% if request.resolver_match.url_name == 'employee_profile' %}active{% endif %}">
+                            <span class="nav-item-content">
+                                <span class="nav-icon">👤</span>
+                                <span>My Profile</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-user">
+            <div class="user-avatar-sm">
+                {{ request.user.first_name|default:request.user.username|make_list|first|upper }}
+            </div>
+            <div class="sidebar-user-details">
+                <div class="sidebar-user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+                <div class="sidebar-user-role">
+                    {% if user_profile.is_manager %}Manager{% else %}Employee ({{ user_profile.employee_id|default:"EMP" }}){% endif %}
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="app-main">
+
+        <!-- TOPBAR -->
+        <header class="app-topbar">
+            <div class="topbar-left">
+                <div class="page-title-badge">
+                    <span class="page-title">{% block page_title %}Dashboard{% endblock %}</span>
+                    {% if user_profile.is_manager %}
+                        <span class="role-pill role-pill-manager">Manager Access</span>
+                    {% else %}
+                        <span class="role-pill role-pill-employee">Employee ({{ user_profile.department }})</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                {% if user_profile.is_employee %}
+                    <div class="quick-stats-pill">
+                        Balance: <strong>{{ user_profile.remaining_leave }}</strong> / {{ user_profile.total_leave_entitlement }} Days
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        <span>↪</span> Logout
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- PAGE BODY -->
+        <main class="page-container">
+            {% include 'leaves/_messages.html' %}
+            {% block content %}{% endblock %}
+        </main>
+
+    </div>
+
+</div>
+{% else %}
+    <!-- Public / Login View -->
+    <main>
+        {% include 'leaves/_messages.html' %}
+        {% block unauth_content %}{% endblock %}
+    </main>
+{% endif %}
+
+</body>
+</html>

@@ -1,0 +1,110 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}Adjust Entitlement – {{ target_profile.user.username }}{% endblock %}
+{% block page_title %}Adjust Leave Entitlement{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'manager_dashboard' %}">Manager Workspace</a>
+    <span class="breadcrumb-separator">/</span>
+    <a href="{% url 'manager_balances' %}">Leave Balances</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>Adjust @{{ target_profile.user.username }}</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>Adjust Leave Entitlement</h1>
+        <p>Modify annual leave quota for {{ target_profile.user.get_full_name|default:target_profile.user.username }} with mandatory audit tracking</p>
+    </div>
+</div>
+
+<div class="grid-2col">
+
+    <!-- ADJUSTMENT FORM -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Quota Adjustment Form</h2>
+        </div>
+
+        <form method="post" action="{% url 'manager_adjust_balance' target_profile.id %}">
+            {% csrf_token %}
+
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error" style="margin-bottom: 20px;">
+                        {% for err in form.non_field_errors %}
+                            <div>{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- CURRENT SITUATION SNAPSHOT -->
+                <div style="background: var(--surface-secondary); padding: 16px; border-radius: var(--radius-md); margin-bottom: 24px;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center;">
+                        <div>
+                            <span class="stat-label">Current Quota</span>
+                            <div style="font-size: 20px; font-weight: 800; margin-top: 4px;">{{ target_profile.total_leave_entitlement }} d</div>
+                        </div>
+                        <div>
+                            <span class="stat-label">Already Used</span>
+                            <div style="font-size: 20px; font-weight: 800; color: var(--danger); margin-top: 4px;">{{ target_profile.used_leave }} d</div>
+                        </div>
+                        <div>
+                            <span class="stat-label">Current Left</span>
+                            <div style="font-size: 20px; font-weight: 800; color: var(--primary); margin-top: 4px;">{{ target_profile.remaining_leave }} d</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.total_leave_entitlement.id_for_label }}">
+                        New Total Annual Entitlement (Days) <span style="color: var(--danger);">*</span>
+                    </label>
+                    {{ form.total_leave_entitlement }}
+                    <span class="form-help">Must be at least {{ target_profile.used_leave }} days (the amount already used by this employee).</span>
+                    {% if form.total_leave_entitlement.errors %}
+                        <div class="form-error">{{ form.total_leave_entitlement.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.reason.id_for_label }}">
+                        Reason for Manual Adjustment <span style="color: var(--danger);">* Mandatory</span>
+                    </label>
+                    {{ form.reason }}
+                    <span class="form-help">This justification will be logged permanently in the organizational activity audit log.</span>
+                    {% if form.reason.errors %}
+                        <div class="form-error">{{ form.reason.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <a href="{% url 'manager_balances' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <span>⚖️</span> Save Adjusted Quota
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- INTEGRITY NOTICE -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Balance Integrity Rule</h3>
+            </div>
+            <div class="card-body">
+                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 12px;">
+                    The system strictly prevents arbitrary negative balances.
+                </p>
+                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                    Since <strong>{{ target_profile.user.username }}</strong> has already used <strong>{{ target_profile.used_leave }} day(s)</strong> of approved leave, the new total entitlement cannot be set lower than {{ target_profile.used_leave }}.
+                </p>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

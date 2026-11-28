@@ -1,0 +1,231 @@
+{% extends 'leaves/base.html' %}
+
+{% block title %}NumPy Leave Analytics & Reports{% endblock %}
+{% block page_title %}Reports & Numerical Analytics{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'manager_dashboard' %}">Manager Workspace</a>
+    <span class="breadcrumb-separator">/</span>
+    <span>NumPy Analytics & Reports</span>
+</div>
+
+<div class="page-header">
+    <div class="header-title-group">
+        <h1>NumPy Statistical Leave Analytics</h1>
+        <p>Quantitative workforce leave metrics, descriptive statistics, and duration distribution analysis</p>
+    </div>
+    <div class="header-actions">
+        <span class="status-pill status-approved" style="font-size: 13px;">
+            <span>⚡</span> Powered by NumPy 2.0
+        </span>
+    </div>
+</div>
+
+<!-- 4 TOP ANALYTICS HIGHLIGHT CARDS -->
+<div class="analytics-grid">
+    <div class="analytics-card">
+        <h4>Average Approved Duration (Mean)</h4>
+        <div class="analytics-metric-highlight">
+            {{ duration_stats.mean }} <span style="font-size: 18px; font-weight: 600; color: var(--text-secondary);">days</span>
+        </div>
+        <div class="analytics-subtext">
+            Median: <strong>{{ duration_stats.median }} days</strong> • Std Dev: <strong>±{{ duration_stats.std_dev }}</strong>
+        </div>
+    </div>
+
+    <div class="analytics-card">
+        <h4>Duration Extremes (Min / Max)</h4>
+        <div class="analytics-metric-highlight">
+            {{ duration_stats.min }} – {{ duration_stats.max }} <span style="font-size: 18px; font-weight: 600; color: var(--text-secondary);">days</span>
+        </div>
+        <div class="analytics-subtext">
+            Shortest vs. longest approved request duration
+        </div>
+    </div>
+
+    <div class="analytics-card">
+        <h4>Workforce Utilization Rate</h4>
+        <div class="analytics-metric-highlight">
+            {{ employee_stats.utilization_rate }}%
+        </div>
+        <div class="analytics-subtext">
+            <strong>{{ employee_stats.total_used }}</strong> of {{ employee_stats.total_entitlement }} total allocated days consumed
+        </div>
+    </div>
+
+    <div class="analytics-card">
+        <h4>Mean Usage Per Employee</h4>
+        <div class="analytics-metric-highlight">
+            {{ employee_stats.mean_usage }} <span style="font-size: 18px; font-weight: 600; color: var(--text-secondary);">days</span>
+        </div>
+        <div class="analytics-subtext">
+            Median: <strong>{{ employee_stats.median_usage }} days</strong> across {{ employee_stats.total_employees }} employees
+        </div>
+    </div>
+</div>
+
+<!-- DISTRIBUTION & PERCENTILES -->
+<div class="grid-2col">
+
+    <!-- CSS VISUAL METER BARS: LEAVE DURATION DISTRIBUTION -->
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Leave Duration Distribution (NumPy Binned)</h2>
+                <div class="card-subtitle">Frequency breakdown of approved leave requests by duration range</div>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if duration_stats.has_data %}
+            <div class="distribution-list">
+                {% for bin in distribution_bins %}
+                <div class="distribution-item">
+                    <div class="distribution-header">
+                        <span>{{ bin.label }}</span>
+                        <span><strong>{{ bin.count }}</strong> requests ({{ bin.percentage }}%)</span>
+                    </div>
+                    <div class="meter-track">
+                        <div class="meter-fill" style="width: {{ bin.percentage }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding: 24px;">
+                <p>No approved requests recorded yet to calculate distribution.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- STATISTICAL QUANTILES & DESCRIPTIVE METRICS -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Descriptive Duration Quantiles</h2>
+        </div>
+        <div class="card-body">
+            <div style="display: flex; flex-direction: column; gap: 14px; font-size: 14px;">
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                    <span style="color: var(--text-secondary);">25th Percentile (Q1):</span>
+                    <strong>{{ duration_stats.p25 }} days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                    <span style="color: var(--text-secondary);">50th Percentile (Median / Q2):</span>
+                    <strong>{{ duration_stats.median }} days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                    <span style="color: var(--text-secondary);">75th Percentile (Q3):</span>
+                    <strong>{{ duration_stats.p75 }} days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                    <span style="color: var(--text-secondary);">Standard Deviation:</span>
+                    <strong>±{{ duration_stats.std_dev }} days</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Total Sample Count:</span>
+                    <strong>{{ duration_stats.count }} approved requests</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- DEPARTMENT-LEVEL BREAKDOWN -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Departmental Leave Consumption</h2>
+            <div class="card-subtitle">Aggregate metrics grouped by organization department</div>
+        </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Headcount</th>
+                        <th>Total Used Days</th>
+                        <th>Total Quota</th>
+                        <th>Average per Employee</th>
+                        <th>Utilization Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dept in department_stats %}
+                    <tr>
+                        <td><strong>{{ dept.department }}</strong></td>
+                        <td>{{ dept.employee_count }} employee(s)</td>
+                        <td><strong style="color: var(--danger);">{{ dept.used_days }}</strong> days</td>
+                        <td>{{ dept.total_entitlement }} days</td>
+                        <td>{{ dept.avg_per_employee }} days</td>
+                        <td style="min-width: 150px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div class="meter-track" style="flex: 1; height: 8px;">
+                                    <div class="meter-fill" style="width: {{ dept.utilization_rate }}%;"></div>
+                                </div>
+                                <span style="font-size: 12px; font-weight: 700;">{{ dept.utilization_rate }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 24px;">No departmental data available.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- AUDIT LOG TABLE -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">System Activity Audit Log</h2>
+            <div class="card-subtitle">Immutable chronological record of decisions and balance changes</div>
+        </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Actor</th>
+                        <th>Action Code</th>
+                        <th>Audit Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in audit_logs %}
+                    <tr>
+                        <td style="color: var(--text-muted); font-size: 13px; white-space: nowrap;">
+                            {{ log.timestamp|date:"d M Y, H:i:s" }}
+                        </td>
+                        <td>
+                            <strong style="color: var(--primary);">{{ log.actor.username|default:"System" }}</strong>
+                        </td>
+                        <td>
+                            <span class="table-code">{{ log.action }}</span>
+                        </td>
+                        <td style="color: var(--text-primary); font-size: 13px;">
+                            {{ log.description }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 24px; color: var(--text-muted);">
+                            No audit log records recorded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
